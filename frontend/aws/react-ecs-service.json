@@ -1,7 +1,7 @@
 {
-  "serviceName": "workflow-service",
+  "serviceName": "react-frontend-service",
   "cluster": "springboot-cluster",
-  "taskDefinition": "workflow-service-task:4",
+  "taskDefinition": "react-frontend:5",
   "desiredCount": 1,
   "launchType": "FARGATE",
   "networkConfiguration": {
@@ -19,19 +19,15 @@
   },
   "loadBalancers": [
     {
-      "targetGroupArn": "arn:aws:elasticloadbalancing:eu-west-1:310997740177:targetgroup/workflow-service/8bbaefe12f6a9197",
-      "containerName": "workflow-service",
-      "containerPort": 8080
+      "targetGroupArn": "arn:aws:elasticloadbalancing:eu-west-1:310997740177:targetgroup/react-frontend/4c4948ccd17d491f",
+      "containerName": "react-frontend",
+      "containerPort": 80
     }
   ],
-  "healthCheckGracePeriodSeconds": 300,
+  "healthCheckGracePeriodSeconds": 60,
   "deploymentConfiguration": {
     "maximumPercent": 200,
-    "minimumHealthyPercent": 100,
-    "deploymentCircuitBreaker": {
-      "enable": true,
-      "rollback": true
-    }
+    "minimumHealthyPercent": 100
   },
   "enableExecuteCommand": true,
   "tags": [
@@ -41,7 +37,7 @@
     },
     {
       "key": "Application",
-      "value": "TechQuarter Workflow Service"
+      "value": "React Frontend"
     }
   ]
 }

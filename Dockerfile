@@ -1,38 +1,35 @@
-# Multi-stage build for Spring Boot application
-FROM maven:3.9.4-openjdk-17-slim AS build
+# -----------------------------
+# Stage 1: Build
+# -----------------------------
+FROM eclipse-temurin:25-jdk AS builder
+
+# Install Maven (minimal)
+RUN apt-get update && apt-get install -y maven && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 
-# Copy pom.xml and download dependencies
-COPY pom.xml .
-RUN mvn dependency:go-offline
+# Copy project files
+COPY pom.xml ./
+COPY .mvn .mvn
+COPY src src
 
-# Copy source code and build
-COPY src ./src
+# Build the Spring Boot jar
 RUN mvn clean package -DskipTests
 
-# Runtime stage
-FROM openjdk:17-jdk-slim
+# -----------------------------
+# Stage 2: Runtime
+# -----------------------------
+FROM eclipse-temurin:25-jdk-alpine
+
 WORKDIR /app
 
-# Create non-root user
-RUN groupadd -r appuser && useradd -r -g appuser appuser
+# Copy the built jar from the builder stage
+COPY --from=builder /app/target/*.jar app.jar
 
-# Copy the built JAR from build stage
-COPY --from=build /app/target/*.jar app.jar
-
-# Change ownership of the app directory
-RUN chown -R appuser:appuser /app
-USER appuser
-
-# Health check
-HEALTHCHECK --interval=30s --timeout=3s --start-period=40s --retries=3 \
-  CMD curl -f http://localhost:8080/actuator/health || exit 1
-
-# Expose port
 EXPOSE 8080
 
-# JVM optimization for containers
-ENV JAVA_OPTS="-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0 -XX:+UseG1GC -XX:+UseStringDeduplication"
+# Use non-root user (best practice)
+RUN addgroup -S spring && adduser -S spring -G spring
+USER spring
 
-# Run the application
-ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar app.jar"]
+ENTRYPOINT ["java","-jar","app.jar"]

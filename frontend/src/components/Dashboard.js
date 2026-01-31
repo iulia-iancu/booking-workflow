@@ -21,6 +21,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { toast } from 'react-toastify';
+import {routes} from "../api/external";
 
 function Dashboard() {
   const navigate = useNavigate();
@@ -28,7 +29,7 @@ function Dashboard() {
   const [stats, setStats] = useState({
     totalBookings: 0,
     pendingBookings: 0,
-    confirmedBookings: 0,
+    upcommingResponse: 0,
   });
 
   useEffect(() => {
@@ -37,24 +38,27 @@ function Dashboard() {
 
   const fetchUpcomingBookings = async () => {
     try {
-      // For demo purposes, using a mock employee ID
-      const mockEmployeeId = 'EMP9876';
-      const response = await axios.get(`/api/workflow/employee/${mockEmployeeId}/upcoming-bookings`);
-
-      if (response.data.success) {
-        setUpcomingBookings(response.data.bookings);
-
-        // Calculate stats
-        const total = response.data.bookings.length;
-        const pending = response.data.bookings.filter(b => b.status === 'PENDING').length;
-        const confirmed = response.data.bookings.filter(b => b.status === 'CONFIRMED').length;
-
-        setStats({
-          totalBookings: total,
-          pendingBookings: pending,
-          confirmedBookings: confirmed,
+        const totalResponsePromise = axios.get(routes.bookings.getAll, {
+            params: {
+                page: 1,
+                key: 'departureDate'
+            }
         });
-      }
+        const upcommingResponse = await axios.get(routes.bookings.getAll, {
+            params: {
+                page: 1,
+                key: 'departureDate',
+                start: new Date().toISOString(),
+                limit: 1,
+            }
+        });
+        const totalResponse = await totalResponsePromise;
+      setUpcomingBookings(totalResponse.data.rows);
+
+      setStats({
+          totalBookings: totalResponse.data.count,
+          upcommingResponse: upcommingResponse.data.count,
+      });
     } catch (error) {
       console.error('Error fetching upcoming bookings:', error);
       // Don't show error toast on component mount for demo
@@ -88,13 +92,13 @@ function Dashboard() {
       action: () => navigate('/register-employee'),
       color: '#4CAF50',
     },
-    {
-      title: 'Search Bookings',
-      description: 'Find available flights and hotels',
-      icon: <DashboardIcon fontSize="large" />,
-      action: () => navigate('/search-bookings'),
-      color: '#2196F3',
-    },
+    // {
+    //   title: 'Search Bookings',
+    //   description: 'Find available flights and hotels',
+    //   icon: <DashboardIcon fontSize="large" />,
+    //   action: () => navigate('/search-bookings'),
+    //   color: '#2196F3',
+    // },
     {
       title: 'Create Booking',
       description: 'Make a new reservation',
@@ -120,40 +124,28 @@ function Dashboard() {
       {/* Stats Cards */}
       <Grid container spacing={3} sx={{ mb: 4 }}>
         <Grid item xs={12} sm={4}>
-          <Card sx={{ bgcolor: '#e3f2fd' }}>
-            <CardContent>
-              <Typography color="textSecondary" gutterBottom>
-                Total Bookings
-              </Typography>
-              <Typography variant="h4">
-                {stats.totalBookings}
-              </Typography>
-            </CardContent>
-          </Card>
+            <Card sx={{ bgcolor: '#e3f2fd' }}>
+                <CardContent>
+                    <Typography color="textSecondary" gutterBottom>
+                        Total Bookings
+                    </Typography>
+                    <Typography variant="h4">
+                        {stats.totalBookings}
+                    </Typography>
+                </CardContent>
+            </Card>
         </Grid>
         <Grid item xs={12} sm={4}>
-          <Card sx={{ bgcolor: '#fff3e0' }}>
-            <CardContent>
-              <Typography color="textSecondary" gutterBottom>
-                Pending Bookings
-              </Typography>
-              <Typography variant="h4">
-                {stats.pendingBookings}
-              </Typography>
-            </CardContent>
-          </Card>
-        </Grid>
-        <Grid item xs={12} sm={4}>
-          <Card sx={{ bgcolor: '#e8f5e8' }}>
-            <CardContent>
-              <Typography color="textSecondary" gutterBottom>
-                Confirmed Bookings
-              </Typography>
-              <Typography variant="h4">
-                {stats.confirmedBookings}
-              </Typography>
-            </CardContent>
-          </Card>
+            <Card sx={{ bgcolor: '#fff3e0' }}>
+                <CardContent>
+                    <Typography color="textSecondary" gutterBottom>
+                        Upcomming Bookings
+                    </Typography>
+                    <Typography variant="h4">
+                        {stats.upcommingResponse}
+                    </Typography>
+                </CardContent>
+            </Card>
         </Grid>
       </Grid>
 
@@ -163,7 +155,7 @@ function Dashboard() {
       </Typography>
       <Grid container spacing={3} sx={{ mb: 4 }}>
         {quickActions.map((action, index) => (
-          <Grid item xs={12} sm={6} md={3} key={index}>
+          <Grid item xs={12} sm={6} md={4} key={index}>
             <Card 
               sx={{ 
                 height: '100%', 
@@ -190,60 +182,6 @@ function Dashboard() {
           </Grid>
         ))}
       </Grid>
-
-      {/* Upcoming Bookings */}
-      <Typography variant="h5" gutterBottom>
-        Upcoming Bookings
-      </Typography>
-      <Paper sx={{ mt: 2 }}>
-        {upcomingBookings.length > 0 ? (
-          <List>
-            {upcomingBookings.slice(0, 5).map((booking, index) => (
-              <ListItem key={index} divider>
-                <ListItemText
-                  primary={
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                      <Typography variant="subtitle1">
-                        {booking.destination} - {booking.resourceType}
-                      </Typography>
-                      <Chip 
-                        label={booking.status} 
-                        color={getStatusColor(booking.status)}
-                        size="small"
-                      />
-                    </Box>
-                  }
-                  secondary={
-                    <Box>
-                      <Typography variant="body2" color="textSecondary">
-                        Departure: {formatDate(booking.departureDate)}
-                      </Typography>
-                      {booking.confirmationCode && (
-                        <Typography variant="body2" color="textSecondary">
-                          Confirmation: {booking.confirmationCode}
-                        </Typography>
-                      )}
-                    </Box>
-                  }
-                />
-              </ListItem>
-            ))}
-          </List>
-        ) : (
-          <Box sx={{ p: 3, textAlign: 'center' }}>
-            <Typography color="textSecondary">
-              No upcoming bookings found. Create your first booking to get started!
-            </Typography>
-            <Button
-              variant="contained"
-              sx={{ mt: 2 }}
-              onClick={() => navigate('/create-booking')}
-            >
-              Create Booking
-            </Button>
-          </Box>
-        )}
-      </Paper>
     </Box>
   );
 }

@@ -16,6 +16,7 @@ import { PersonAdd as PersonAddIcon } from '@mui/icons-material';
 import { useForm } from 'react-hook-form';
 import axios from 'axios';
 import { toast } from 'react-toastify';
+import {routes} from "../../api/external";
 
 function EmployeeRegistration() {
   const [loading, setLoading] = useState(false);
@@ -49,7 +50,7 @@ function EmployeeRegistration() {
   const onSubmit = async (data) => {
     setLoading(true);
     try {
-      const response = await axios.post('/api/workflow/register-employee', data);
+      const response = await axios.post(routes.employees.createEmployee, data);
       if (response.status > 299 && response.status < 500) {
           toast.error(response.data.message || 'Registration failed');
       } else {

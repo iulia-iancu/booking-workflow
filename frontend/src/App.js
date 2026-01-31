@@ -6,11 +6,13 @@ import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
 import Dashboard from './components/Dashboard';
-import EmployeeRegistration from './components/EmployeeRegistration';
-import BookingSearch from './components/BookingSearch';
-import CreateBooking from './components/CreateBooking';
-import BookingList from './components/BookingList';
+import EmployeeRegistration from './components/employee/EmployeeRegistration';
+// import BookingSearch from './components/BookingSearch';
+import CreateBooking from './components/booking/CreateBooking';
+// import BookingList from './components/BookingList';
 import Layout from './components/Layout';
+import EmployeesPage from "./components/employee/EmployeesPage";
+import BookingsPage from "./components/booking/BookingsPage";
 
 const theme = createTheme({
   palette: {
@@ -47,9 +49,10 @@ function App() {
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/register-employee" element={<EmployeeRegistration />} />
-            <Route path="/search-bookings" element={<BookingSearch />} />
+            {/*<Route path="/search-bookings" element={<BookingSearch />} />*/}
             <Route path="/create-booking" element={<CreateBooking />} />
-            <Route path="/bookings" element={<BookingList />} />
+            <Route path="/employees" element={<EmployeesPage />} />
+            <Route path="/bookings" element={<BookingsPage />} />
           </Routes>
         </Layout>
       </Router>

@@ -21,6 +21,7 @@ import DatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
 import axios from 'axios';
 import { toast } from 'react-toastify';
+import {routes} from "../../api/external";
 
 function CreateBooking() {
   const [loading, setLoading] = useState(false);
@@ -32,6 +33,7 @@ function CreateBooking() {
     const [employees, setEmployees] = useState([]);
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedEmployee, setSelectedEmployee] = useState(null);
+    const [employeeId, setEmployeeId] = useState(null);
 
     const debounce = (func, wait) => {
         let timeout;
@@ -44,7 +46,9 @@ function CreateBooking() {
     const debouncedSearch = useCallback(
         debounce(async (query) => {
             try {
-                const response = await axios.get(`/api/workflow/employees?page=1&limit=20&search=${query}`);
+                const response = await axios.get(routes.employees.getAll, {
+                    params: { page: 0, limit: 20, search: query }
+                });
                 setEmployees(response.data.rows);
             } catch (error) {
                 console.error('Error fetching employees:', error);
@@ -66,12 +70,12 @@ function CreateBooking() {
         returnDate: returnDate ? returnDate.toISOString() : null,
         appointmentDateTime: appointmentDateTime ? appointmentDateTime.toISOString() : null,
         travelerCount: parseInt(data.travelerCount) || 1,
-        employeeId: selectedEmployee?.id
+        employeeId: selectedEmployee?.employeeId
       };
 
       const endpoint = data.resourceType === 'HOTEL' && appointmentDateTime
-        ? '/api/workflow/create-hotel-appointment'
-        : '/api/workflow/create-booking';
+        ? routes.bookings.createHotelAppointment
+        : routes.bookings.createBooking;
 
       const response = await axios.post(endpoint, bookingData);
 
@@ -135,17 +139,19 @@ function CreateBooking() {
                       fullWidth
                       options={employees}
                       getOptionLabel={(employee) => `${employee.firstName} ${employee.lastName}`}
-                      isOptionEqualToValue={(option, value) => option.id === value.id}
+                      isOptionEqualToValue={(option, value) => option.employeeId === value.employeeId}
 
                       onChange={(event, value) => {
-                          setSelectedEmployee(value);
                           if (value) {
-                              register('employeeId').onChange({target: {value: value.id}});
+                              setSelectedEmployee(value);
+                              register('employeeId').onChange({target: {value: value.employeeId}});
                           }
                       }}
-                      onInputChange={(event, newInputValue) => {
-                          setSearchQuery(newInputValue);
-                          debouncedSearch(newInputValue);
+                      onInputChange={(event, newInputValue, reason) => {
+                          if (reason === 'input') {
+                              setSearchQuery(newInputValue);
+                              debouncedSearch(newInputValue);
+                          }
                       }}
                       renderInput={(params) => (
                           <TextField
@@ -215,7 +221,7 @@ function CreateBooking() {
               </Grid>
 
               <Grid item xs={12} sm={6}>
-                  <Box sx={{position: 'relative', zIndex: 1000}}>
+                  <Box sx={{position: 'relative', zIndex: 1001}}>
                   <Typography variant="subtitle1" gutterBottom>
                     Departure Date & Time *
                   </Typography>

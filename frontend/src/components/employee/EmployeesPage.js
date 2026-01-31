@@ -27,7 +27,8 @@ import VisibilityIcon from "@mui/icons-material/Visibility";
 import PeopleIcon from "@mui/icons-material/People";
 import { Link as RouterLink } from "react-router-dom";
 import { format, parseISO, isValid as isValidDate } from "date-fns";
-import {getDepartment, getEmployeeName} from "../utils/employee.utils";
+import {getDepartment, getEmployeeName} from "../../utils/employee.utils";
+import {routes} from "../../api/external";
 
 const formatDate = (value) => {
   if (!value) return "-";
@@ -79,8 +80,8 @@ const EmployeesPage = () => {
     setRefreshing(true);
     try {
       // Adjust the endpoint if your API differs
-      const res = await axios.get("/api/workflow/employees", {
-        params: { page: page + 1, limit: rowsPerPage, search },
+      const res = await axios.get(routes.employees.getAll, {
+        params: { page: page, limit: rowsPerPage, search },
       });
 
       setEmployees(res.data.rows);
@@ -179,9 +180,7 @@ const EmployeesPage = () => {
                 <TableCell width="25%">Email</TableCell>
                 <TableCell width="20%">Department</TableCell>
                 <TableCell width="15%">Created</TableCell>
-                <TableCell align="right" width="5%">
-                  Actions
-                </TableCell>
+
               </TableRow>
             </TableHead>
             <TableBody>
@@ -219,7 +218,7 @@ const EmployeesPage = () => {
                 </TableRow>
               ) : (
                   employees.map((emp) => {
-                      const id = emp?.id ?? "";
+                      const id = emp?.employeeId ?? "";
                   const name = getEmployeeName(emp);
                   const email = emp?.email || "-";
                   const dept = getDepartment(emp);
@@ -242,21 +241,6 @@ const EmployeesPage = () => {
                       </TableCell>
                       <TableCell>{dept}</TableCell>
                       <TableCell>{created}</TableCell>
-                      <TableCell align="right">
-                        <Tooltip title="View details">
-                          <span>
-                            <IconButton
-                              size="small"
-                              aria-label="view"
-                              component={RouterLink}
-                              to={`/employees/${id}`}
-                              disabled={!id}
-                            >
-                              <VisibilityIcon fontSize="small" />
-                            </IconButton>
-                          </span>
-                        </Tooltip>
-                      </TableCell>
                     </TableRow>
                   );
                 })

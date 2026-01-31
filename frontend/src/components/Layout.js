@@ -28,9 +28,10 @@ const drawerWidth = 240;
 const menuItems = [
   { text: 'Dashboard', icon: <DashboardIcon />, path: '/dashboard' },
   { text: 'Register Employee', icon: <PersonAddIcon />, path: '/register-employee' },
-  { text: 'Search Bookings', icon: <SearchIcon />, path: '/search-bookings' },
+  // { text: 'Search Bookings', icon: <SearchIcon />, path: '/search-bookings' },
   { text: 'Create Booking', icon: <BookingIcon />, path: '/create-booking' },
-  { text: 'My Bookings', icon: <ListIcon />, path: '/bookings' },
+  { text: 'Employees', icon: <SearchIcon />, path: '/employees' },
+  { text: 'Bookings', icon: <SearchIcon />, path: '/bookings' },
 ];
 
 function Layout({ children }) {

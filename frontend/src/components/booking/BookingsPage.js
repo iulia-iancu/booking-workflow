@@ -27,7 +27,9 @@ import VisibilityIcon from "@mui/icons-material/Visibility";
 import BookOnlineIcon from "@mui/icons-material/BookOnline";
 import { Link as RouterLink } from "react-router-dom";
 import { format, parseISO, isValid as isValidDate } from "date-fns";
-import {getEmployeeName} from "../utils/employee.utils";
+import {getEmployeeName} from "../../utils/employee.utils";
+import {routes} from "../../api/external";
+import {getResourceType, getRouteOrLocation, getStatus} from "../../utils/bookings.utils";
 
 const parseDate = (value) => {
   if (!value) return null;
@@ -38,24 +40,6 @@ const parseDate = (value) => {
 const formatDate = (value, pattern = "PP p") => {
   const d = parseDate(value);
   return d ? format(d, pattern) : "-";
-};
-
-const getResourceType = (b) => (b?.resourceType || b?.type || "-");
-
-const getStatus = (b) => (b?.status || "-");
-
-const getRouteOrLocation = (b) => {
-  const type = (getResourceType(b) || "").toUpperCase();
-  const origin = b?.origin || b?.from || "";
-  const destination = b?.destination || b?.to || "";
-  const hotel = b?.hotel || b?.location || b?.city || "";
-  if (type === "FLIGHT") {
-    if (origin || destination) return [origin, destination].filter(Boolean).join(" → ");
-  }
-  if (type === "CAR" || type === "TRAIN") {
-    if (origin || destination) return [origin, destination].filter(Boolean).join(" → ");
-  }
-  return hotel || "-";
 };
 
 const getDateSummary = (b) => {
@@ -106,8 +90,8 @@ const BookingsPage = () => {
     setRefreshing(true);
     try {
       // Adjust the endpoint if your API differs
-      const res = await axios.get("/api/workflow/bookings", {
-        params: { page: page + 1, limit: rowsPerPage, search },
+      const res = await axios.get(routes.bookings.getAll, {
+        params: { page: page, limit: rowsPerPage, search },
       });
 
       setBookings(res.data.rows);

@@ -3,85 +3,27 @@ spring:
     name: techquarter-workflow-service
 
   profiles:
-    active: ${SPRING_PROFILES_ACTIVE:dev}
+    active: ${SPRING_PROFILES_ACTIVE}
 
   datasource:
-    url: ${DATABASE_URL:jdbc:h2:mem:testdb}
-    username: ${DATABASE_USERNAME:sa}
-    password: ${DATABASE_PASSWORD:}
-    driver-class-name: ${DATABASE_DRIVER:org.h2.Driver}
+    url: ${DATABASE_URL}
+    username: ${DATABASE_USERNAME}
+    password: ${DATABASE_PASSWORD}
+    driver-class-name: org.postgresql.Driver
 
   jpa:
     hibernate:
-      ddl-auto: ${JPA_DDL_AUTO:create-drop}
-    show-sql: ${JPA_SHOW_SQL:true}
-    properties:
-      hibernate:
-        dialect: ${JPA_DIALECT:org.hibernate.dialect.H2Dialect}
-        format_sql: true
+      ddl-auto: ${JPA_DDL_AUTO}
+    show-sql: ${JPA_SHOW_SQL}
 
-  h2:
-    console:
-      enabled: ${H2_CONSOLE_ENABLED:true}
-      path: /h2-console
-
-  cache:
-    type: simple
-    cache-names:
-      - bookingSearchResults
+  flyway:
+    enabled: ${FLYWAY_ENABLED}
+    locations: classpath:db/migration
+    baseline-on-migrate: true
 
   jackson:
-    serialization:
-      write-dates-as-timestamps: false
-    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: UTC
+    default-property-inclusion: non_null
 
 server:
-  port: ${SERVER_PORT:8080}
-  servlet:
-    context-path: ${CONTEXT_PATH:/}
-
-management:
-  endpoints:
-    web:
-      exposure:
-        include: health,info,metrics,prometheus
-  endpoint:
-    health:
-      show-details: always
-  metrics:
-    export:
-      prometheus:
-        enabled: true
-
-logging:
-  level:
-    com.techquarter.workflow: ${LOG_LEVEL:INFO}
-    org.springframework.web: ${SPRING_WEB_LOG_LEVEL:INFO}
-    org.hibernate.SQL: ${SQL_LOG_LEVEL:DEBUG}
-  pattern:
-    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
-    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
-
----
-spring:
-  profiles: prod
-  datasource:
-    url: ${DATABASE_URL:jdbc:mysql://localhost:3306/techquarter_workflow}
-    username: ${DATABASE_USERNAME:workflow_user}
-    password: ${DATABASE_PASSWORD}
-    driver-class-name: com.mysql.cj.jdbc.Driver
-  jpa:
-    hibernate:
-      ddl-auto: validate
-    show-sql: false
-    properties:
-      hibernate:
-        dialect: org.hibernate.dialect.MySQL8Dialect
-  h2:
-    console:
-      enabled: false
-
-logging:
-  level:
-    com.techquarter.workflow: INFO
-    org.hibernate.SQL: WARN
+  port: ${SERVER_PORT}

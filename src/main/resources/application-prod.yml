@@ -1,0 +1,29 @@
+spring:
+  config.activate.on-profile: prod
+
+  datasource:
+    url: jdbc:postgresql://techquarter-workflow-db.cvuwkoys2ncr.eu-west-1.rds.amazonaws.com:5432/tech_workflow_db
+    username: ${DATABASE_USERNAME}
+    password: ${DATABASE_PASSWORD}
+
+  jpa:
+    hibernate:
+      ddl-auto: create
+    show-sql: false
+
+  flyway:
+    enabled: true
+    migrate-on-start: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+
+  jackson:
+    time-zone: UTC
+    default-property-inclusion: non_null
+
+logging:
+  level:
+    com.techquarter.workflow: INFO
+    org.hibernate.SQL: WARN
+
+

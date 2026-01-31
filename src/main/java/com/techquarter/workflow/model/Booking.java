@@ -4,23 +4,44 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "bookings")
+@Table(name = "bookings", indexes = {
+    @Index(name = "idx_employee_departure", columnList = "employee_id, departure_date"),
+    @Index(name = "idx_status", columnList = "status"),
+    @Index(name = "idx_confirmation", columnList = "confirmation_code"),
+    @Index(name = "idx_resource_type", columnList = "resource_type"),
+    @Index(name = "idx_departure_date", columnList = "departure_date")
+})
+@Data
+@NoArgsConstructor
 public class Booking {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    // Store employee ID directly for fast queries without JOINs
+    @Column(name = "employee_id", nullable = false)
+    @NotBlank(message = "Employee ID is required")
+    private String employeeId;
+
+    // Denormalized employee name for fast display (updated via triggers or application)
+    @Column(name = "employee_name")
+    private String employeeName;
+
+    // Keep relation for write operations and data integrity
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "employee_id", referencedColumnName = "employee_id")
+    @JoinColumn(name = "employee_id", insertable = false, updatable = false)
     private Employee employee;
 
     @Enumerated(EnumType.STRING)
+    @Column(name = "resource_type")
     @NotNull(message = "Resource type is required")
     private ResourceType resourceType;
 
@@ -28,22 +49,29 @@ public class Booking {
     private String destination;
 
     @NotNull(message = "Departure date is required")
+    @Column(name = "departure_date")
     private LocalDateTime departureDate;
 
+    @Column(name = "return_date")
     private LocalDateTime returnDate;
 
     @Positive(message = "Traveler count must be positive")
+    @Column(name = "traveler_count")
     private Integer travelerCount;
 
+    @Column(name = "cost_center_ref")
     private String costCenterRef;
 
+    @Column(name = "trip_purpose")
     private String tripPurpose;
 
     @Enumerated(EnumType.STRING)
-    private BookingStatus status;
+    private BookingStatus status = BookingStatus.PENDING;
 
+    @Column(name = "estimated_cost")
     private BigDecimal estimatedCost;
 
+    @Column(name = "confirmation_code", unique = true)
     private String confirmationCode;
 
     @Column(name = "created_at")
@@ -53,68 +81,20 @@ public class Booking {
     private LocalDateTime updatedAt;
 
     // Hotel-specific fields
+    @Column(name = "hotel_name")
     private String hotelName;
+
+    @Column(name = "room_type")
     private String roomType;
+
+    @Column(name = "appointment_date_time")
     private LocalDateTime appointmentDateTime;
 
-    // Constructors
-    public Booking() {
-        this.status = BookingStatus.PENDING;
+    @PrePersist
+    public void prePersist() {
         this.createdAt = LocalDateTime.now();
         this.updatedAt = LocalDateTime.now();
     }
-
-    // Getters and Setters
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
-
-    public Employee getEmployee() { return employee; }
-    public void setEmployee(Employee employee) { this.employee = employee; }
-
-    public ResourceType getResourceType() { return resourceType; }
-    public void setResourceType(ResourceType resourceType) { this.resourceType = resourceType; }
-
-    public String getDestination() { return destination; }
-    public void setDestination(String destination) { this.destination = destination; }
-
-    public LocalDateTime getDepartureDate() { return departureDate; }
-    public void setDepartureDate(LocalDateTime departureDate) { this.departureDate = departureDate; }
-
-    public LocalDateTime getReturnDate() { return returnDate; }
-    public void setReturnDate(LocalDateTime returnDate) { this.returnDate = returnDate; }
-
-    public Integer getTravelerCount() { return travelerCount; }
-    public void setTravelerCount(Integer travelerCount) { this.travelerCount = travelerCount; }
-
-    public String getCostCenterRef() { return costCenterRef; }
-    public void setCostCenterRef(String costCenterRef) { this.costCenterRef = costCenterRef; }
-
-    public String getTripPurpose() { return tripPurpose; }
-    public void setTripPurpose(String tripPurpose) { this.tripPurpose = tripPurpose; }
-
-    public BookingStatus getStatus() { return status; }
-    public void setStatus(BookingStatus status) { this.status = status; }
-
-    public BigDecimal getEstimatedCost() { return estimatedCost; }
-    public void setEstimatedCost(BigDecimal estimatedCost) { this.estimatedCost = estimatedCost; }
-
-    public String getConfirmationCode() { return confirmationCode; }
-    public void setConfirmationCode(String confirmationCode) { this.confirmationCode = confirmationCode; }
-
-    public LocalDateTime getCreatedAt() { return createdAt; }
-    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
-
-    public LocalDateTime getUpdatedAt() { return updatedAt; }
-    public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
-
-    public String getHotelName() { return hotelName; }
-    public void setHotelName(String hotelName) { this.hotelName = hotelName; }
-
-    public String getRoomType() { return roomType; }
-    public void setRoomType(String roomType) { this.roomType = roomType; }
-
-    public LocalDateTime getAppointmentDateTime() { return appointmentDateTime; }
-    public void setAppointmentDateTime(LocalDateTime appointmentDateTime) { this.appointmentDateTime = appointmentDateTime; }
 
     @PreUpdate
     public void preUpdate() {

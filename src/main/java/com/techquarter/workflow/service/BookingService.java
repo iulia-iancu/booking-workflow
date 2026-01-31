@@ -1,7 +1,6 @@
 package com.techquarter.workflow.service;
 
-import com.techquarter.workflow.dto.BookingSearchRequest;
-import com.techquarter.workflow.dto.CreateBookingRequest;
+import com.techquarter.workflow.dto.*;
 import com.techquarter.workflow.model.Booking;
 import com.techquarter.workflow.model.BookingStatus;
 import com.techquarter.workflow.model.Employee;
@@ -12,9 +11,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 
@@ -29,83 +34,72 @@ public class BookingService {
     private EmployeeRepository employeeRepository;
 
     @Cacheable(value = "bookingSearchResults", key = "#request.hashCode()")
-    public List<Booking> searchBookingOptions(BookingSearchRequest request) {
+    public List<BookingProjection> searchBookingOptions(BookingSearchRequest request) {
         // This would typically integrate with external APIs for real flight/hotel data
         // For demo purposes, we'll return mock search results
         return bookingRepository.searchBookings(
-            request.getResourceType(),
-            request.getDestination(),
-            request.getDepartureDate(),
-            request.getReturnDate()
+            request.resourceType(),
+            request.destination(),
+            request.departureDate(),
+            request.returnDate()
         );
     }
 
     public Booking createBooking(CreateBookingRequest request) {
-        Employee employee = employeeRepository.findById(request.getEmployeeId())
-            .orElseThrow(() -> new IllegalArgumentException("Employee not found with ID: " + request.getEmployeeId()));
+        Employee employee = employeeRepository.findById(request.employeeId())
+            .orElseThrow(() -> new IllegalArgumentException("Employee not found with ID: " + request.employeeId()));
 
-        // Validate booking dates
-        if (request.getDepartureDate().isBefore(LocalDateTime.now())) {
-            throw new IllegalArgumentException("Departure date cannot be in the past");
-        }
+            // Validate booking dates using Instant for timezone-agnostic checks
+            Instant now = Instant.now();
+            if (request.departureDate().toInstant().isBefore(now)) {
+                throw new IllegalArgumentException("Departure date cannot be in the past");
+            }
 
-        if (request.getReturnDate() != null && request.getReturnDate().isBefore(request.getDepartureDate())) {
-            throw new IllegalArgumentException("Return date cannot be before departure date");
-        }
+            if (request.returnDate() != null && request.returnDate().toInstant().isBefore(request.departureDate().toInstant())) {
+                throw new IllegalArgumentException("Return date cannot be before departure date");
+            }
 
-        Booking booking = new Booking();
-        booking.setEmployee(employee);
-        booking.setResourceType(request.getResourceType());
-        booking.setDestination(request.getDestination());
-        booking.setDepartureDate(request.getDepartureDate());
-        booking.setReturnDate(request.getReturnDate());
-        booking.setTravelerCount(request.getTravelerCount());
-        booking.setCostCenterRef(request.getCostCenterRef());
-        booking.setTripPurpose(request.getTripPurpose());
-        booking.setStatus(BookingStatus.PENDING);
-        booking.setConfirmationCode(generateConfirmationCode());
+            Booking booking = new Booking();
+            booking.setEmployee(employee);
+            booking.setResourceType(request.resourceType());
+            booking.setDestination(request.destination());
+            // Convert to UTC LocalDateTime for persistence
+            booking.setDepartureDate(LocalDateTime.ofInstant(request.departureDate().toInstant(), ZoneOffset.UTC));
+            booking.setReturnDate(request.returnDate() != null ? LocalDateTime.ofInstant(request.returnDate().toInstant(), ZoneOffset.UTC) : null);
+            booking.setTravelerCount(request.travelerCount());
+            booking.setCostCenterRef(request.costCenterRef());
+            booking.setTripPurpose(request.tripPurpose());
+            booking.setStatus(BookingStatus.PENDING);
+            booking.setConfirmationCode(generateConfirmationCode());
 
-        // Hotel-specific fields
-        if (request.getResourceType() == ResourceType.HOTEL) {
-            booking.setHotelName(request.getHotelName());
-            booking.setRoomType(request.getRoomType());
-            booking.setAppointmentDateTime(request.getAppointmentDateTime());
+            // Hotel-specific fields
+            if (request.resourceType() == ResourceType.HOTEL) {
+                booking.setHotelName(request.hotelName());
+                booking.setRoomType(request.roomType());
+                booking.setAppointmentDateTime(
+                    request.appointmentDateTime() != null ? LocalDateTime.ofInstant(request.appointmentDateTime().toInstant(), ZoneOffset.UTC) : null
+                );
         }
 
         // Mock pricing calculation
         booking.setEstimatedCost(calculateEstimatedCost(request));
+        booking.setEmployeeId(employee.getEmployeeId());
+        booking.setEmployeeName(employee.getLastName() + " " + employee.getFirstName());
+
 
         return bookingRepository.save(booking);
     }
 
-    public List<Booking> getEmployeeBookings(String employeeId) {
-        Employee employee = employeeRepository.findById(employeeId)
-            .orElseThrow(() -> new IllegalArgumentException("Employee not found with ID: " + employeeId));
 
-        return bookingRepository.findByEmployee(employee);
-    }
 
-    public List<Booking> getUpcomingBookings(String employeeId) {
-        LocalDateTime now = LocalDateTime.now();
-        LocalDateTime futureDate = now.plusMonths(6);
 
-        return bookingRepository.findUpcomingBookingsByEmployee(employeeId, now, futureDate);
-    }
-
-    public Booking updateBookingStatus(Long bookingId, BookingStatus status) {
-        Booking booking = bookingRepository.findById(bookingId)
-            .orElseThrow(() -> new IllegalArgumentException("Booking not found with ID: " + bookingId));
-
-        booking.setStatus(status);
-        return bookingRepository.save(booking);
-    }
 
     public Booking createHotelAppointment(CreateBookingRequest request) {
-        if (request.getResourceType() != ResourceType.HOTEL) {
+        if (request.resourceType() != ResourceType.HOTEL) {
             throw new IllegalArgumentException("Hotel appointment can only be created for hotel bookings");
         }
 
-        if (request.getAppointmentDateTime() == null) {
+        if (request.appointmentDateTime() == null) {
             throw new IllegalArgumentException("Appointment date/time is required for hotel appointments");
         }
 
@@ -120,17 +114,23 @@ public class BookingService {
         // Mock pricing calculation
         BigDecimal baseCost = BigDecimal.valueOf(500.00);
 
-        if (request.getResourceType() == ResourceType.FLIGHT) {
+        if (request.resourceType() == ResourceType.FLIGHT) {
             baseCost = BigDecimal.valueOf(800.00);
-        } else if (request.getResourceType() == ResourceType.HOTEL) {
+        } else if (request.resourceType() == ResourceType.HOTEL) {
             baseCost = BigDecimal.valueOf(200.00);
         }
 
         // Multiply by traveler count
-        if (request.getTravelerCount() != null && request.getTravelerCount() > 0) {
-            baseCost = baseCost.multiply(BigDecimal.valueOf(request.getTravelerCount()));
+        if (request.travelerCount() != null && request.travelerCount() > 0) {
+            baseCost = baseCost.multiply(BigDecimal.valueOf(request.travelerCount()));
         }
 
         return baseCost;
+    }
+
+    public Page<BookingSummary> getBookings(String search, int page, int limit) {
+        Pageable pageable = PageRequest.of(page, limit, Sort.by("departureDate").descending());
+        String pattern = (search == null || search.isBlank()) ? null : "%" + search + "%";
+        return bookingRepository.findAllSummaries(pattern, pageable);
     }
 }

@@ -1,8 +1,6 @@
 package com.techquarter.workflow.controller;
 
-import com.techquarter.workflow.dto.BookingSearchRequest;
-import com.techquarter.workflow.dto.CreateBookingRequest;
-import com.techquarter.workflow.dto.EmployeeRegistrationRequest;
+import com.techquarter.workflow.dto.*;
 import com.techquarter.workflow.model.Booking;
 import com.techquarter.workflow.model.Employee;
 import com.techquarter.workflow.service.BookingService;
@@ -12,12 +10,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.data.domain.Page;
 
 import java.util.List;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/workflow")
+@RequestMapping("/api/v1/workflow")
 @CrossOrigin(origins = "*")
 public class WorkflowController {
 
@@ -52,7 +51,7 @@ public class WorkflowController {
     @PostMapping("/search-booking-options")
     public ResponseEntity<?> searchBookingOptions(@Valid @RequestBody BookingSearchRequest request) {
         try {
-            List<Booking> searchResults = bookingService.searchBookingOptions(request);
+            List<BookingProjection> searchResults = bookingService.searchBookingOptions(request);
             return ResponseEntity.ok(Map.of(
                 "success", true,
                 "message", "Search completed successfully",
@@ -113,41 +112,55 @@ public class WorkflowController {
         }
     }
 
-    @GetMapping("/employee/{employeeId}/bookings")
-    public ResponseEntity<?> getEmployeeBookings(@PathVariable String employeeId) {
+
+
+    @GetMapping("/employees")
+    public ResponseEntity<?> getAllEmployees(
+        @RequestParam(defaultValue = "0") int page,
+        @RequestParam(defaultValue = "10") int limit,
+        @RequestParam(required = false) String search
+    ) {
         try {
-            List<Booking> bookings = bookingService.getEmployeeBookings(employeeId);
+            Page<Employee> employeesPage = employeeService.getEmployees(search, page, limit);
             return ResponseEntity.ok(Map.of(
                 "success", true,
-                "bookings", bookings,
-                "count", bookings.size()
+                "rows", employeesPage.getContent(),
+                "countPage", employeesPage.getNumberOfElements(),
+                "page", employeesPage.getNumber(),
+                "limit", employeesPage.getSize(),
+                "totalPages", employeesPage.getTotalPages(),
+                "count", employeesPage.getTotalElements()
             ));
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(Map.of(
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(
                 "success", false,
-                "message", e.getMessage()
+                "message", "Error occurred while retrieving employees"
+            ));
+        }
+    }
+
+
+    @GetMapping("/bookings")
+    public ResponseEntity<?> getBookings(
+        @RequestParam(defaultValue = "0") int page,
+        @RequestParam(defaultValue = "10") int limit,
+        @RequestParam(required = false) String search
+    ) {
+        try {
+            Page<BookingSummary> bookingsPage = bookingService.getBookings(search, page, limit);
+            return ResponseEntity.ok(Map.of(
+                "success", true,
+                "rows", bookingsPage.getContent(),
+                "countPage", bookingsPage.getNumberOfElements(),
+                "page", bookingsPage.getNumber(),
+                "limit", bookingsPage.getSize(),
+                "totalPages", bookingsPage.getTotalPages(),
+                "count", bookingsPage.getTotalElements()
             ));
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(
                 "success", false,
                 "message", "Error occurred while retrieving bookings"
-            ));
-        }
-    }
-
-    @GetMapping("/employee/{employeeId}/upcoming-bookings")
-    public ResponseEntity<?> getUpcomingBookings(@PathVariable String employeeId) {
-        try {
-            List<Booking> bookings = bookingService.getUpcomingBookings(employeeId);
-            return ResponseEntity.ok(Map.of(
-                "success", true,
-                "bookings", bookings,
-                "count", bookings.size()
-            ));
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(
-                "success", false,
-                "message", "Error occurred while retrieving upcoming bookings"
             ));
         }
     }
