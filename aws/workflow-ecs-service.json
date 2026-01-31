@@ -27,11 +27,7 @@
   "healthCheckGracePeriodSeconds": 300,
   "deploymentConfiguration": {
     "maximumPercent": 200,
-    "minimumHealthyPercent": 100,
-    "deploymentCircuitBreaker": {
-      "enable": true,
-      "rollback": true
-    }
+    "minimumHealthyPercent": 100
   },
   "enableExecuteCommand": true,
   "tags": [

@@ -1,5 +1,5 @@
 // TODO: move to env
-const baseUrl = 'http://localhost:8080';//'http://workflow-lb-1867457296.eu-west-1.elb.amazonaws.com';
+const baseUrl = 'http://workflow-lb-1867457296.eu-west-1.elb.amazonaws.com';
 
 export const routes = {
     bookings: {

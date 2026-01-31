@@ -24,6 +24,3 @@ spring:
   jackson:
     time-zone: UTC
     default-property-inclusion: non_null
-
-server:
-  port: ${SERVER_PORT}
