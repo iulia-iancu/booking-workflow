@@ -1,0 +1,47 @@
+{
+  "serviceName": "workflow-service",
+  "cluster": "springboot-cluster",
+  "taskDefinition": "workflow-service-task:4",
+  "desiredCount": 1,
+  "launchType": "FARGATE",
+  "networkConfiguration": {
+    "awsvpcConfiguration": {
+      "subnets": [
+        "subnet-0fcce01a4de9767d2",
+        "subnet-02e0e96f927090877",
+        "subnet-066e8afc9dbb481a1"
+      ],
+      "securityGroups": [
+        "sg-02e005bd5c0df6c0d"
+      ],
+      "assignPublicIp": "ENABLED"
+    }
+  },
+  "loadBalancers": [
+    {
+      "targetGroupArn": "arn:aws:elasticloadbalancing:eu-west-1:310997740177:targetgroup/workflow-service/8bbaefe12f6a9197",
+      "containerName": "workflow-service",
+      "containerPort": 8080
+    }
+  ],
+  "healthCheckGracePeriodSeconds": 300,
+  "deploymentConfiguration": {
+    "maximumPercent": 200,
+    "minimumHealthyPercent": 100,
+    "deploymentCircuitBreaker": {
+      "enable": true,
+      "rollback": true
+    }
+  },
+  "enableExecuteCommand": true,
+  "tags": [
+    {
+      "key": "Environment",
+      "value": "production"
+    },
+    {
+      "key": "Application",
+      "value": "TechQuarter Workflow Service"
+    }
+  ]
+}

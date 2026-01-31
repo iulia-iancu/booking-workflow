@@ -1,0 +1,15 @@
+import React from "react";
+import { createRoot } from "react-dom/client";
+import Apps from "./Apps";
+
+const container = document.getElementById("root");
+
+if (!container) {
+  throw new Error('Root element "#root" not found. Check public/index.html.');
+}
+
+createRoot(container).render(
+  <React.StrictMode>
+    <Apps />
+  </React.StrictMode>
+);

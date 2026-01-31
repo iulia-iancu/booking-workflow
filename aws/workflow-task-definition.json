@@ -1,0 +1,46 @@
+{
+  "family": "workflow-service-task",
+  "cpu": "1024",
+  "memory": "2048",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "executionRoleArn": "arn:aws:iam::310997740177:role/ecsTaskExecutionRole",
+  "taskRoleArn": "arn:aws:iam::310997740177:role/workflow-service-task-role",
+  "containerDefinitions": [
+    {
+      "name": "workflow-service",
+      "image": "310997740177.dkr.ecr.eu-west-1.amazonaws.com/workflow-service:latest",
+      "portMappings": [
+        {
+          "containerPort": 8080,
+          "protocol": "tcp"
+        }
+      ],
+      "environment": [
+        { "name": "SPRING_PROFILES_ACTIVE", "value": "prod" },
+        { "name": "JPA_DDL_AUTO", "value": "validate" },
+        { "name": "FLYWAY_ENABLED", "value": "true" }
+      ],
+      "secrets": [
+        { "name": "DATABASE_USERNAME", "valueFrom": "arn:aws:secretsmanager:eu-west-1:310997740177:secret:rds!db-1d0ba966-0c6a-4f4a-b3fa-e605e3c3af98-aAjPNS:username::" },
+        { "name": "DATABASE_PASSWORD", "valueFrom": "arn:aws:secretsmanager:eu-west-1:310997740177:secret:rds!db-1d0ba966-0c6a-4f4a-b3fa-e605e3c3af98-aAjPNS:password::" }
+      ],
+      "healthCheck": {
+        "command": ["CMD-SHELL", "curl -f http://localhost:8080/actuator/health || exit 1"],
+        "interval": 30,
+        "timeout": 5,
+        "retries": 3,
+        "startPeriod": 60
+      },
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/workflow-service",
+          "awslogs-region": "eu-west-1",
+          "awslogs-stream-prefix": "ecs"
+        }
+      },
+      "essential": true
+    }
+  ]
+}
