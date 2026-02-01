@@ -24,3 +24,13 @@ spring:
   jackson:
     time-zone: UTC
     default-property-inclusion: non_null
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
